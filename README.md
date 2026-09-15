@@ -105,6 +105,8 @@ uv run threat-to-detection select-cves --online \
 
 ## 再現可能な評価
 
+CAPEC→ATT&CK未解決レビューの人間向け正本（30件）は[`evaluations/capec-attack-review.md`](evaluations/capec-attack-review.md)です。公式英語原文は、同レビューから参照するCAPEC XMLとmapping JSONに保持しています。
+
 同梱の評価シナリオは、外部APIへ接続せずにパイプライン全体を確認できます。
 
 ```bash

@@ -43,6 +43,38 @@ ATT&CK候補ごとの適用可否・検知可能性の判定順序と出力契�
 
 ## 42 CVEの公開マッピング到達率
 
+## CAPEC→ATT&CK公式Mappingの未接続分析
+
+CAPEC XMLの公式`ATTACK` taxonomy mappingとCAPEC親子関係を使い、全CAPECを
+`direct` / `inherited` / `unresolved`に分類します。親CAPECの探索は祖先まで行い、
+意味的な補完やATT&CK候補の推測は行いません。42 CVEの`selected`レコードにあるCWEから
+到達したCAPECには`reachable_from_evaluation_cves`を付与します。
+
+公式XMLを取得して再生成する場合:
+
+```bash
+PYTHONPATH=src python -m threat_to_detection.cli analyze-capec --online
+```
+
+ネットワークを使わず、Git管理下の公式スナップショットから再生成する場合:
+
+```bash
+PYTHONPATH=src python -m threat_to_detection.cli analyze-capec --offline
+```
+
+`--offline`の既定入力は`data/capec/capec-3.9.xml`です。
+
+成果物は次のとおりです。
+
+- [`capec-attack-mappings.json`](capec-attack-mappings.json): 全CAPECの抽出情報・分類
+- [`capec-attack-mappings.csv`](capec-attack-mappings.csv): 全CAPECの表形式
+- [`capec-attack-reachable.json`](capec-attack-reachable.json): 42 CVEから到達したCAPEC
+- [`capec-attack-reachable.csv`](capec-attack-reachable.csv): 到達CAPECの表形式
+- [`capec-attack-review.md`](capec-attack-review.md): 30件の人間向けレビュー正本（判定・候補・理由を含む）
+- [`capec-attack-report.md`](capec-attack-report.md): 件数・比率・分類規則
+- [`capec-attack-review-sampling.md`](capec-attack-review-sampling.md): 221件から30件を選んだ層化ルールと選定結果
+- [`capec-attack-review-analysis.md`](capec-attack-review-analysis.md): 30件の帰納的な理由分類と次方式の選定
+
 ## 10シナリオの再生成
 
 固定fixtureを指定すると、10シナリオの機械可読結果とレポートを同じ入力から再生成できます。

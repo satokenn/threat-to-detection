@@ -15,6 +15,9 @@ Detection StrategyとAnalyticの`detects`関係、Data Component、ログソー�
 
 `analyze`ではfixtureまたはキャッシュを優先し、既定でネットワークへ接続しません。不足データの取得は`--online`、キャッシュの強制更新は`--refresh`で明示します。取得モード、URL、リリース、raw SHA-256、正規化・除外条件は分析結果へ保存されます。
 
-CAPECの配布データは公式ダウンロードページから取得します。取得したXMLの全量をGitへ含めず、テストでは`tests/fixtures/capec/`の最小XMLを使います。
+CAPECの配布データは公式ダウンロードページから取得します。分析の再現性を確保するため、
+`data/capec/capec-3.9.xml`に公式XMLの固定スナップショットを保持しています。
+最新データへ更新する場合は`--online`または`--refresh`を明示し、テストでは
+`tests/fixtures/capec/`の最小XMLを使います。
 
 公式配布ページ: https://capec.mitre.org/data/downloads
