@@ -1,0 +1,99 @@
+digraph threat_to_detection_dfd {
+  graph [
+    rankdir=LR,
+    bgcolor="white",
+    pad="0.25",
+    nodesep="0.45",
+    ranksep="0.85",
+    splines=polyline,
+    fontname="Noto Sans CJK JP",
+    labelloc=t,
+    label="Threat to Detection — 脅威情報から検知要件・評価結果までのデータフロー",
+    fontsize=24,
+    fontcolor="#172033"
+  ];
+
+  node [
+    shape=box,
+    style="rounded,filled",
+    color="#64748b",
+    fillcolor="#f8fafc",
+    fontname="Noto Sans CJK JP",
+    fontsize=12,
+    margin="0.16,0.10",
+    penwidth=1.4
+  ];
+
+  edge [
+    color="#475569",
+    fontname="Noto Sans CJK JP",
+    fontsize=10,
+    fontcolor="#334155",
+    arrowsize=0.75,
+    penwidth=1.3
+  ];
+
+  subgraph cluster_inputs {
+    label="入力・外部知識ベース";
+    color="#cbd5e1";
+    style="rounded,dashed";
+    fontname="Noto Sans CJK JP";
+    fontsize=14;
+    fontcolor="#475569";
+
+    scenario [label="システムモデル\nscenario.yaml", shape=folder, fillcolor="#eff6ff", color="#2563eb"];
+    nvd [label="NVD\nCVE / CWE情報", shape=cylinder, fillcolor="#eff6ff", color="#2563eb"];
+    capec [label="CAPEC\n攻撃パターン", shape=cylinder, fillcolor="#eff6ff", color="#2563eb"];
+    attack [label="MITRE ATT&CK\nEnterprise STIX", shape=cylinder, fillcolor="#eff6ff", color="#2563eb"];
+    sigma [label="Sigma検知カタログ\n検知要件・ルール", shape=cylinder, fillcolor="#eff6ff", color="#2563eb"];
+  }
+
+  subgraph cluster_pipeline {
+    label="Threat to Detection パイプライン";
+    color="#94a3b8";
+    style="rounded";
+    fontname="Noto Sans CJK JP";
+    fontsize=14;
+    fontcolor="#334155";
+
+    collect [label="収集・スナップショット化", fillcolor="#f1f5f9"];
+    normalize [label="脆弱性情報の正規化\nCVE → CWE", fillcolor="#f1f5f9"];
+    mapping [label="公開マッピングの解決\nCWE → CAPEC → ATT&CK", fillcolor="#fefce8", color="#ca8a04"];
+    threat [label="脅威モデル適用可否評価\napplicable / blocked / unknown", fillcolor="#fff7ed", color="#ea580c"];
+    detection [label="検知要件・Sigmaとの照合\n到達可能な検知経路を評価", fillcolor="#f0fdf4", color="#16a34a"];
+    evaluate [label="評価A / 評価Bの集計\n到達率・候補削減・理由", fillcolor="#f0fdf4", color="#16a34a"];
+  }
+
+  subgraph cluster_outputs {
+    label="再現可能な成果物";
+    color="#cbd5e1";
+    style="rounded,dashed";
+    fontname="Noto Sans CJK JP";
+    fontsize=14;
+    fontcolor="#475569";
+
+    artifacts [label="評価JSON / レポート\nCVE選定・マッピング・多分野評価", shape=cylinder, fillcolor="#f8fafc"];
+    visuals [label="集計CSV / JSON\n4種類のSVG可視化", shape=note, fillcolor="#f0fdf4", color="#16a34a"];
+  }
+
+  scenario -> collect [label="対象システム・評価条件"];
+  nvd -> collect [label="脆弱性情報"];
+  capec -> collect [label="攻撃パターン情報"];
+  attack -> collect [label="戦術・技術情報"];
+  sigma -> detection [label="検知ルール／要件"];
+
+  collect -> normalize [label="取得済みスナップショット"];
+  normalize -> mapping [label="正規化CVE/CWE"];
+  mapping -> threat [label="CAPEC/ATT&CK候補"];
+  scenario -> threat [label="脅威モデル条件"];
+  threat -> detection [label="適用可能な攻撃経路"];
+  mapping -> detection [label="公開マッピング経路"];
+  detection -> evaluate [label="到達・検知評価レコード"];
+  mapping -> evaluate [label="評価A：段階別到達率"];
+  threat -> evaluate [label="評価B：候補状態・理由"];
+
+  normalize -> artifacts [label="CVE評価データ"];
+  mapping -> artifacts [label="マッピングギャップ"];
+  evaluate -> artifacts [label="評価結果JSON / Markdown"];
+  evaluate -> visuals [label="可視化用集計"];
+}

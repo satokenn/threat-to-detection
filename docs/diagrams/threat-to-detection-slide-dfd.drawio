@@ -1,0 +1,79 @@
+<mxfile host="Electron" agent="Codex">
+  <diagram id="threat-to-detection-slide-dfd" name="Threat to Detection DFD">
+    <mxGraphModel dx="1898" dy="1607" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="1080" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pipelineBoundary" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;fillOpacity=0;strokeColor=#94A3B8;strokeWidth=2;fontColor=#334155;fontSize=17;fontStyle=1;verticalAlign=top;align=left;spacingLeft=20;spacingTop=12;" value="Threat to Detection パイプライン" vertex="1">
+          <mxGeometry height="535" width="1346" x="412" y="248" as="geometry" />
+        </mxCell>
+        <mxCell id="knowledge" parent="1" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontColor=#172033;fontSize=17;fontStyle=1;verticalAlign=middle;" value="NVD / CAPEC / MITRE ATT&amp;amp;CK" vertex="1">
+          <mxGeometry height="125" width="255" x="85" y="422.5" as="geometry" />
+        </mxCell>
+        <mxCell id="scenario" parent="1" style="shape=note;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontColor=#172033;fontSize=16;fontStyle=1;verticalAlign=middle;" value="システムモデル" vertex="1">
+          <mxGeometry height="100" width="225" x="100" y="571" as="geometry" />
+        </mxCell>
+        <mxCell id="condition" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;fontColor=#172033;fontSize=16;fontStyle=1;" value="脅威モデル条件" vertex="1">
+          <mxGeometry height="60" width="200" x="987.5" y="176" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog" parent="1" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=2;fontColor=#172033;fontSize=16;fontStyle=1;verticalAlign=middle;" value="検知要件・ルール" vertex="1">
+          <mxGeometry height="60" width="200" x="1257.5" y="178" as="geometry" />
+        </mxCell>
+        <mxCell id="normalize" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#64748B;strokeWidth=2;fontColor=#172033;fontSize=17;fontStyle=1;" value="1. 正規化&#xa;CVE → CWE" vertex="1">
+          <mxGeometry height="110" width="195" x="465" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="mapping" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEFCE8;strokeColor=#CA8A04;strokeWidth=2;fontColor=#172033;fontSize=16;fontStyle=1;" value="2. 公開マッピング&#xa;CWE → CAPEC → ATT&amp;CK" vertex="1">
+          <mxGeometry height="110" width="215" x="710" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="threat" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;fontColor=#172033;fontSize=16;fontStyle=1;" value="3. 脅威モデル評価" vertex="1">
+          <mxGeometry height="110" width="225" x="975" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="detect" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=2;fontColor=#172033;fontSize=16;fontStyle=1;" value="4. 検知可能性評価" vertex="1">
+          <mxGeometry height="110" width="215" x="1250" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="evaluate" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=2;fontColor=#172033;fontSize=16;fontStyle=1;" value="5. 評価結果の集計&#xa;到達率・候補削減・理由" vertex="1">
+          <mxGeometry height="110" width="225" x="1515" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="normalize" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;strokeWidth=2;fontColor=#334155;fontSize=13;labelBackgroundColor=#FFFFFF;" target="mapping" value="CVE / CWE">
+          <mxGeometry relative="1" x="0.0284" y="-38" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="mapping" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;strokeWidth=2;fontColor=#334155;fontSize=13;labelBackgroundColor=#FFFFFF;" target="threat" value="公開マッピング">
+          <mxGeometry relative="1" x="0.1144" y="-35" as="geometry">
+            <mxPoint x="-1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="threat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;strokeWidth=2;fontColor=#334155;fontSize=13;labelBackgroundColor=#FFFFFF;" target="detect" value="適用可否">
+          <mxGeometry relative="1" x="0.1428" y="-31" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="detect" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#475569;strokeWidth=2;fontColor=#334155;fontSize=13;labelBackgroundColor=#FFFFFF;" target="evaluate" value="検知評価レコード">
+          <mxGeometry relative="1" y="-32" as="geometry">
+            <mxPoint x="1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inputKnowledge" edge="1" parent="1" source="knowledge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#2563EB;strokeWidth=2;fontColor=#1D4ED8;fontSize=13;labelBackgroundColor=#FFFFFF;" target="normalize" value="CVE / CWE / CAPEC / ATT&amp;CK">
+          <mxGeometry relative="1" x="0.0769" y="-34" as="geometry">
+            <mxPoint x="-3" y="-1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inputCondition" edge="1" parent="1" source="condition" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#EA580C;strokeWidth=2;fontColor=#C2410C;fontSize=13;labelBackgroundColor=#FFFFFF;" target="threat" value="評価条件">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inputDetection" edge="1" parent="1" source="catalog" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#16A34A;strokeWidth=2;fontColor=#166534;fontSize=13;labelBackgroundColor=#FFFFFF;" target="detect" value="検知要件">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="inputScenario" edge="1" parent="1" source="scenario" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#2563EB;strokeWidth=2;fontColor=#1D4ED8;fontSize=13;labelBackgroundColor=#FFFFFF;entryX=0.532;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0;exitY=0;exitDx=225;exitDy=65;exitPerimeter=0;" target="threat" value="対象システム">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="325" y="641.11" />
+              <mxPoint x="1094.68" y="641.11" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

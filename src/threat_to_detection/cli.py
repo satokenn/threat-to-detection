@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import logging
+import os
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -11,11 +12,25 @@ from typing import Any
 from xml.etree import ElementTree
 
 from threat_to_detection.collectors.attack import ATTACK_STIX_URL, AttackCollector, AttackDataError
-from threat_to_detection.collectors.capec import CAPEC_XML_URL, CapecCollector, CapecDataError
+from threat_to_detection.collectors.capec import (
+    CAPEC_XML_SNAPSHOT,
+    CAPEC_XML_URL,
+    CapecCollector,
+    CapecDataError,
+)
 from threat_to_detection.collectors.nvd import NVD_CVE_URL, NvdApiError, NvdClient
 from threat_to_detection.models.provenance import DataSnapshot, display_path, file_sha256
 from threat_to_detection.models.system import load_system
 from threat_to_detection.reporters.sigma import sigma_rule_matches_event
+from threat_to_detection.services.capec_mapping import (
+    CAPEC_HUMAN_REVIEW_PATH,
+    STATUS_LABELS,
+    analyze_capec_mappings,
+    render_unresolved_review,
+)
+from threat_to_detection.services.capec_mapping import (
+    render_report as render_capec_mapping_report,
+)
 from threat_to_detection.services.cve_evaluation import evaluate_cves, load_selection
 from threat_to_detection.services.cve_selection import (
     CVE_PERIOD_END,
@@ -140,6 +155,71 @@ def build_evaluate_parser() -> argparse.ArgumentParser:
         "--refresh",
         action="store_true",
         help="Refresh CAPEC and ATT&CK snapshots; implies --online",
+    )
+    return parser
+
+
+def build_analyze_capec_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="threat-to-detection analyze-capec",
+        description="CAPEC公式ATT&CK Mappingを分類し、レビュー成果物を生成します",
+    )
+    parser.add_argument(
+        "--selection",
+        default="evaluations/cve-selection.json",
+        help="到達CAPECを判定するCVE選択結果JSON",
+    )
+    parser.add_argument(
+        "--capec-path",
+        "--capec-xml",
+        dest="capec_path",
+        help="CAPEC XML snapshot or fixture",
+    )
+    parser.add_argument(
+        "--output-json",
+        default="evaluations/capec-attack-mappings.json",
+        help="全現行CAPECの機械可読JSON出力",
+    )
+    parser.add_argument(
+        "--output-csv",
+        default="evaluations/capec-attack-mappings.csv",
+        help="全現行CAPECのCSV出力",
+    )
+    parser.add_argument(
+        "--reachable-json",
+        default="evaluations/capec-attack-reachable.json",
+        help="選択CVEから到達したCAPECの機械可読JSON出力",
+    )
+    parser.add_argument(
+        "--reachable-csv",
+        default="evaluations/capec-attack-reachable.csv",
+        help="選択CVEから到達したCAPECのCSV出力",
+    )
+    parser.add_argument(
+        "--unresolved-review",
+        default=CAPEC_HUMAN_REVIEW_PATH,
+        help="人間向けレビュー正本のMarkdown（既存ファイルは保持）",
+    )
+    parser.add_argument(
+        "--report",
+        default="evaluations/capec-attack-report.md",
+        help="分類結果のMarkdownレポート",
+    )
+    network = parser.add_mutually_exclusive_group()
+    network.add_argument(
+        "--offline",
+        action="store_true",
+        help="ダウンロードせず、--capec-pathまたはGit管理下のスナップショットを使う",
+    )
+    network.add_argument(
+        "--online",
+        action="store_true",
+        help="不足しているCAPECスナップショットのダウンロードを許可する",
+    )
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="CAPECスナップショットを更新する（--onlineを含む）",
     )
     return parser
 
@@ -464,6 +544,121 @@ def evaluate_cves_command(argv: list[str]) -> int:
     return 0
 
 
+def analyze_capec_command(argv: list[str]) -> int:
+    args = build_analyze_capec_parser().parse_args(argv)
+    if args.offline and (args.online or args.refresh):
+        build_analyze_capec_parser().error(
+            "--offline cannot be combined with --online or --refresh"
+        )
+    errors: list[str] = []
+    allow_online = args.online or args.refresh
+    capec_input = args.capec_path or (None if allow_online else CAPEC_XML_SNAPSHOT)
+    capec_destination = Path(
+        args.capec_path
+        or ("data/cache/capec_latest.xml" if allow_online else CAPEC_XML_SNAPSHOT)
+    )
+    was_present = capec_destination.exists()
+    try:
+        vulnerabilities, _categories = load_selection(args.selection)
+        review_path = Path(args.unresolved_review)
+        existing_review = (
+            review_path.read_text(encoding="utf-8") if review_path.exists() else None
+        )
+        capec_dataset = _load_capec(
+            capec_input,
+            args.offline,
+            errors,
+            online=allow_online,
+            refresh=args.refresh,
+        )
+        if errors or capec_dataset is None:
+            raise ValueError("; ".join(errors) or "CAPEC dataset is required")
+        source = {
+            "url": CAPEC_XML_URL,
+            "mode": (
+                "snapshot"
+                if capec_input == CAPEC_XML_SNAPSHOT
+                else _dataset_mode(args.capec_path, args.refresh, args.online, was_present)
+            ),
+            "path": display_path(capec_destination),
+            "release": _capec_release(capec_destination),
+            "date": _capec_date(capec_destination),
+            "sha256": file_sha256(capec_destination),
+            "selection": {
+                "path": display_path(Path(args.selection)),
+                "sha256": file_sha256(Path(args.selection)),
+                "population": len(vulnerabilities),
+            },
+        }
+        analysis = analyze_capec_mappings(
+            capec_dataset,
+            vulnerabilities,
+            source=source,
+        )
+        review_content = (
+            existing_review
+            if existing_review is not None
+            and review_path.resolve() == Path(CAPEC_HUMAN_REVIEW_PATH).resolve()
+            else render_unresolved_review(
+                analysis,
+                existing_review=existing_review,
+            )
+        )
+        outputs = {
+            Path(args.output_json): json.dumps(
+                analysis.to_mapping(), ensure_ascii=False, indent=2
+            )
+            + "\n",
+            Path(args.reachable_json): json.dumps(
+                analysis.to_reachable_mapping(), ensure_ascii=False, indent=2
+            )
+            + "\n",
+            Path(args.output_csv): analysis.to_csv(),
+            Path(args.reachable_csv): analysis.to_csv(analysis.reachable_records),
+            review_path: review_content,
+            Path(args.report): render_capec_mapping_report(
+                analysis,
+                unresolved_review_path=_relative_artifact_link(
+                    args.report,
+                    args.unresolved_review,
+                ),
+                review_analysis_path=_relative_artifact_link(
+                    args.report,
+                    "evaluations/capec-attack-review-analysis.md",
+                ),
+            ),
+        }
+        for path, content in outputs.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+    except (OSError, ValueError, CapecDataError, json.JSONDecodeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+    summary = analysis.to_mapping()["summary"]
+    all_counts = summary["all_capec"]["counts"]
+    reachable_counts = summary["reachable_from_evaluation_cves"]["counts"]
+    print(f"全CAPEC: {len(analysis.records)}")
+    print(
+        "全体の分類: "
+        + ", ".join(
+            f"{STATUS_LABELS[status]}={all_counts[status]}"
+            for status in ("direct", "inherited", "unresolved")
+        )
+    )
+    print(f"到達CAPEC: {len(analysis.reachable_records)}")
+    print(
+        "到達CAPECの分類: "
+        + ", ".join(
+            f"{STATUS_LABELS[status]}={reachable_counts[status]}"
+            for status in ("direct", "inherited", "unresolved")
+        )
+    )
+    print(f"マッピング出力: {args.output_json}")
+    print(f"レビュー出力: {args.unresolved_review}")
+    return 0
+
+
 def evaluate_scenarios_command(argv: list[str]) -> int:
     args = build_evaluate_scenarios_parser().parse_args(argv)
     errors: list[str] = []
@@ -581,6 +776,12 @@ def _iso_date(value: str) -> date:
         return date.fromisoformat(value)
     except ValueError as error:
         raise argparse.ArgumentTypeError("date must be YYYY-MM-DD") from error
+
+
+def _relative_artifact_link(report_path: str, artifact_path: str) -> str:
+    """Return a Markdown link target relative to the report file."""
+
+    return Path(os.path.relpath(artifact_path, start=Path(report_path).parent)).as_posix()
 
 
 def analyze_scenario(argv: list[str]) -> int:
@@ -1232,6 +1433,8 @@ def main(argv: list[str] | None = None) -> int:
         return select_cves_command(argv[1:])
     if argv and argv[0] == "evaluate-cves":
         return evaluate_cves_command(argv[1:])
+    if argv and argv[0] in {"analyze-capec", "analyze-capec-mappings"}:
+        return analyze_capec_command(argv[1:])
     if argv and argv[0] == "evaluate-scenarios":
         return evaluate_scenarios_command(argv[1:])
     if argv and argv[0] == "evaluate-threat-universe":

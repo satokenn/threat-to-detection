@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Attack_Pattern_Catalog xmlns="http://capec.mitre.org/capec-3">
+  <Attack_Patterns>
+    <Attack_Pattern ID="200" Name="Mapped Parent">
+      <Description>Parent pattern description.</Description>
+      <Related_Attack_Patterns>
+        <Related_Attack_Pattern Nature="ParentOf" CAPEC_ID="201" />
+      </Related_Attack_Patterns>
+      <Taxonomy_Mappings>
+        <Taxonomy_Mapping Taxonomy_Name="ATTACK">
+          <Entry_ID>1548</Entry_ID>
+          <Entry_Name>Abuse Elevation Control Mechanism</Entry_Name>
+        </Taxonomy_Mapping>
+        <Taxonomy_Mapping Taxonomy_Name="ATTACK">
+          <Entry_ID>1548</Entry_ID>
+          <Entry_Name>Duplicate label for the same technique</Entry_Name>
+        </Taxonomy_Mapping>
+        <Taxonomy_Mapping Taxonomy_Name="OWASP Attacks">
+          <Entry_Name>Example</Entry_Name>
+        </Taxonomy_Mapping>
+      </Taxonomy_Mappings>
+    </Attack_Pattern>
+    <Attack_Pattern ID="201" Name="Inherited Child">
+      <Description>Child pattern description.</Description>
+      <Related_Weaknesses>
+        <Related_Weakness CWE_ID="79" />
+      </Related_Weaknesses>
+      <Prerequisites>
+        <Prerequisite>Input is controlled by the attacker.</Prerequisite>
+        <Prerequisite>The target parses the input.</Prerequisite>
+      </Prerequisites>
+      <Execution_Flow>
+        <Attack_Step>
+          <Step>1</Step>
+          <Phase>Explore</Phase>
+          <Description>Find the input location.</Description>
+          <Technique>Inspect the target interface.</Technique>
+          <Technique>Submit a test value.</Technique>
+        </Attack_Step>
+      </Execution_Flow>
+    </Attack_Pattern>
+    <Attack_Pattern ID="202" Name="Unresolved Pattern">
+      <Description>Pattern without an official mapping.</Description>
+    </Attack_Pattern>
+    <Attack_Pattern ID="203" Name="Deprecated Pattern" Status="Deprecated">
+      <Description>Deprecated pattern must not enter active analysis.</Description>
+      <Related_Weaknesses>
+        <Related_Weakness CWE_ID="79" />
+      </Related_Weaknesses>
+    </Attack_Pattern>
+  </Attack_Patterns>
+</Attack_Pattern_Catalog>
